@@ -1,14 +1,16 @@
 use std::path::PathBuf;
 
-use tauri_plugin_cli::Matches;
-
-use crate::{
-    Error, Result,
-    data_controller::DataController,
-    startup_config::{StartupConfig, StartupConfigState},
-};
+use openhome_core::data_controller::DataController;
+use openhome_core::startup_config::StartupConfig;
+use openhome_core::{Error, Result};
 
 pub struct CliDataController(StartupConfig);
+
+impl CliDataController {
+    pub fn load() -> Result<Self> {
+        StartupConfig::load_or_create().map(Self)
+    }
+}
 
 #[cfg(target_os = "macos")]
 pub fn get_default_data_dir() -> Result<PathBuf> {
@@ -56,15 +58,11 @@ impl DataController for CliDataController {
         Ok(self
             .0
             .get_data_dir_path()
-            .unwrap_or(get_default_data_dir()?))
+            .unwrap_or(get_default_data_dir()?)
+            .join("OpenHome"))
     }
 
     fn get_config_folder(&self) -> Result<PathBuf> {
-        get_config_dir()
+        get_config_dir().map(|dir| dir.join("OpenHome"))
     }
-}
-
-pub fn start_cli() -> ! {
-    tracing::info!("OpenHome cli mode");
-    std::process::exit(0);
 }
